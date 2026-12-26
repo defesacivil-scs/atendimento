@@ -143,6 +143,11 @@ footer{text-align:center;font-size:12px;color:#4a5b70;padding:18px}
 <div class="prot" id="protN"></div>
 <div id="upBox"><p id="upTxt" style="font-weight:600">Enviando fotos e vídeos… não feche esta página.</p><div class="barra"><div id="upBar"></div></div></div>
 <p id="fimTxt"></p>
+<div id="zapBox" class="oculto" style="margin:0 0 12px">
+<p style="margin:0 0 6px"><b>Se quiser, avise também pelo WhatsApp.</b> A mensagem já vai pronta com o protocolo. No WhatsApp, toque em enviar.</p>
+<a id="zap" target="_blank" rel="noopener" style="display:block;background:#14652f;color:#fff;font-weight:700;text-align:center;text-decoration:none;padding:13px;border-radius:6px">💬 Enviar também pelo WhatsApp</a>
+<p class="nota">Opcional: seu envio já está registrado. As fotos não vão junto na mensagem.</p>
+</div>
 <button type="button" class="sec" id="novo">Fazer outro envio</button>
 </div>
 </main>
@@ -228,15 +233,23 @@ f.onsubmit=async ev=>{ev.preventDefault();erro.textContent='';const E=f.elements
  document.getElementById('fimTit').textContent=modo==='A'?'Pedido recebido':'Registro recebido';
  document.getElementById('fimTxt').textContent=modo==='A'?'Guarde este número. A Defesa Civil vai analisar o pedido e entrar em contato pelo telefone informado. Os atendimentos seguem a ordem de gravidade. Durante o temporal, fique longe de fios caídos, árvores e muros danificados e não suba no telhado.'
   :'Guarde este número. A Defesa Civil vai analisar o registro e, se for o caso, fazer vistoria. Com as secretarias da Prefeitura, buscaremos soluções para os problemas registrados. O registro não garante indenização nem prazo de conserto.';
+ const itens=(modo==='A'?corpo.problemas:corpo.danos).filter(x=>x!=='Outro').concat(corpo.outro||[]);
+ const linhas=[modo==='A'?'*PEDIDO DE ATENDIMENTO*':'*REGISTRO DE DANO ANTIGO*','Protocolo: *'+r.protocolo+'*','Nome: '+corpo.nome,'Local: '+corpo.endereco+', '+(corpo.numero||'s/n')+' – '+corpo.bairro];
+ if(modo==='R')linhas.push('Evento: '+corpo.evento);
+ linhas.push((modo==='A'?'O que aconteceu: ':'Danos: ')+(itens.join('; ')||'Outro'));
+ if(modo==='A'&&corpo.feridos==='sim')linhas.push('⚠️ Há pessoa ferida');
+ if(modo==='A'&&corpo.desalojados==='sim')linhas.push('⚠️ A família precisou sair de casa');
+ document.getElementById('zap').href='https://wa.me/5551920013351?text='+encodeURIComponent(linhas.join('\n'));
+ const mostrarZap=()=>document.getElementById('zapBox').classList.remove('oculto');
  const upTxt=document.getElementById('upTxt'),bar=document.getElementById('upBar');
- if(!arqs.length){document.getElementById('upBox').classList.add('oculto');return}
+ if(!arqs.length){document.getElementById('upBox').classList.add('oculto');mostrarZap();return}
  let subindo=true;window.onbeforeunload=e=>{if(subindo){e.preventDefault();return ''}};
  const total=arqs.reduce((s,a)=>s+a.f.size,0);let feito=0,falhas=0;
  for(const it of arqs){it.rm.remove();try{await subir(it,r.segredo,p=>{bar.style.width=Math.round((feito+p*it.f.size)/total*100)+'%'})}catch(e){falhas++}
   feito+=it.f.size;bar.style.width=Math.round(feito/total*100)+'%'}
  subindo=false;window.onbeforeunload=null;
  upTxt.textContent=falhas?'⚠️ '+falhas+' arquivo(s) não foram enviados. Mande pelo WhatsApp da Defesa Civil (51) 92001-3351 informando o protocolo '+r.protocolo+'.':'✅ Fotos e vídeos enviados.';
- upTxt.style.color=falhas?'#a4161a':'#14652f'};
+ upTxt.style.color=falhas?'#a4161a':'#14652f';mostrarZap()};
 document.getElementById('novo').onclick=()=>location.reload();
 </script>
 </body>

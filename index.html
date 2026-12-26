@@ -66,7 +66,7 @@ footer{text-align:center;font-size:12px;color:#4a5b70;padding:18px}
 <button type="button" role="tab" id="abaA" aria-selected="true">🚨 Pedir atendimento<small>Problema que está acontecendo agora</small></button>
 <button type="button" role="tab" id="abaR" aria-selected="false">📋 Registrar dano antigo<small>De temporais e enchentes que já passaram</small></button>
 </div>
-<div class="evt" id="evt">Evento: <b>Tempestade severa – 13 e 14/12/2026</b></div>
+<div class="evt" id="evt"><b>Nenhum evento em andamento:</b> descreva o que está acontecendo.</div>
 
 <form id="f" novalidate>
 <p class="nota" style="margin-top:0" id="intro"></p>
@@ -99,9 +99,9 @@ footer{text-align:center;font-size:12px;color:#4a5b70;padding:18px}
 </fieldset>
 <fieldset class="soA"><legend>Situação das pessoas</legend>
 <p style="margin:6px 0 0;font-weight:600">Alguém ficou ferido?</p>
-<div class="sn"><label><input type="radio" name="feridos" value="nao" checked>Não</label><label><input type="radio" name="feridos" value="sim">Sim</label></div>
+<div class="sn"><label><input type="radio" name="feridos" value="nao">Não</label><label><input type="radio" name="feridos" value="sim">Sim</label></div>
 <p style="margin:10px 0 0;font-weight:600">A família precisou sair de casa?</p>
-<div class="sn"><label><input type="radio" name="desalojados" value="nao" checked>Não</label><label><input type="radio" name="desalojados" value="sim">Sim</label></div>
+<div class="sn"><label><input type="radio" name="desalojados" value="nao">Não</label><label><input type="radio" name="desalojados" value="sim">Sim</label></div>
 </fieldset>
 
 <fieldset class="soR"><legend>Quais danos? <small>(marque tudo que se aplica)</small></legend>
@@ -112,7 +112,7 @@ footer{text-align:center;font-size:12px;color:#4a5b70;padding:18px}
 <p style="margin:6px 0 0;font-weight:600">O problema já foi consertado?</p>
 <div class="sn"><label><input type="radio" name="reparo" value="Não foi consertado" checked>Não</label><label><input type="radio" name="reparo" value="Consertado em parte">Em parte</label><label><input type="radio" name="reparo" value="Já foi consertado">Sim</label></div>
 <p style="margin:10px 0 0;font-weight:600">Ainda há risco ou volta a acontecer quando chove?</p>
-<div class="sn"><label><input type="radio" name="risco" value="sim">Sim</label><label><input type="radio" name="risco" value="nao" checked>Não</label></div>
+<div class="sn"><label><input type="radio" name="risco" value="sim">Sim</label><label><input type="radio" name="risco" value="nao">Não</label></div>
 <div class="grid2" style="grid-template-columns:1fr 1fr">
 <label>Famílias atingidas <small>(aprox.)</small><input name="familias" type="number" inputmode="numeric" min="0" max="9999"></label>
 <label>Prejuízo estimado R$ <small>(opcional)</small><input name="prejuizo" inputmode="decimal" maxlength="30"></label>
@@ -146,11 +146,11 @@ footer{text-align:center;font-size:12px;color:#4a5b70;padding:18px}
 <button type="button" class="sec" id="novo">Fazer outro envio</button>
 </div>
 </main>
-<footer>Prefeitura Municipal de Santa Cruz do Sul · Secretaria Municipal de Segurança e Trânsito · Defesa Civil de Santa Cruz do Sul<br>WhatsApp (51) 92001-3351</footer>
+<footer>Prefeitura Municipal de Santa Cruz do Sul · Secretaria Municipal de Segurança e Trânsito · Defesa Civil de Santa Cruz do Sul<br><a href="https://wa.me/5551920013351" target="_blank" rel="noopener" style="display:inline-block;padding:10px;font-size:15px;font-weight:700;color:#1f2f6b">WhatsApp (51) 92001-3351</a></footer>
 <script>
 const URL_ENVIO='https://script.google.com/macros/s/AKfycbyrNaTHFEfzOHmZOLtcnw-xgEwYfCSZ-gMLvZHcHNy2UYpUCh_VnrzgBhq3SmM7hlSBKg/exec';
 const PROBLEMAS=['Destelhamento ou telhado danificado','Queda de árvore','Fios ou poste caídos','Água entrou na casa / alagamento','Rachadura, parede ou muro com risco','Deslizamento de terra','Granizo','Outro'];
-const EVENTOS=['Enxurrada – 09/12/2026','Vendaval – 06/12/2026','Evento climático – 21/09/2026','Enchente de abril/maio de 2024','Outro evento (informar a data)','Problema antigo ou que se repete a cada chuva'];
+const EVENTOS=['Tempestade severa – 13 e 14/12/2026','Enxurrada – 09/12/2026','Vendaval – 06/12/2026','Evento climático – 21/09/2026','Enchente de abril/maio de 2024','Outro evento (informar a data)','Problema antigo ou que se repete a cada chuva'];
 const DANOS={'Imóvel':['Água entrou no imóvel','Destelhamento ou telhado danificado','Rachadura, parede ou muro danificado','Perda de móveis ou eletrodomésticos','Família ficou desalojada ou desabrigada'],
  'Via pública e drenagem':['Bueiro ou boca de lobo entupido ou quebrado','Córrego ou arroio assoreado, com lixo ou erosão nas margens','Rua ou estrada danificada (buraco, erosão, cratera)','Ponte, pontilhão ou passagem danificada','Muro de contenção, barranco ou talude com risco','Árvore caída ainda não removida','Rede elétrica ou iluminação pública danificada'],
  'Área rural':['Perda de lavoura','Perda de animais','Estrada vicinal danificada','Galpão, estufa ou benfeitoria danificada']};
@@ -207,12 +207,13 @@ async function subir(it,segredo,progresso){const file=await reduzir(it.f);
  for(let ini=0;ini<file.size;ini+=PARTE){const parte=await file.slice(ini,Math.min(file.size,ini+PARTE)).arrayBuffer();
   await chamar({acao:'upParte',token,inicio:ini,b64:b64(parte)});progresso(Math.min(file.size,ini+PARTE)/file.size)}}
 /* ---- envio ---- */
-f.onsubmit=async ev=>{ev.preventDefault();erro.textContent='';const E=f.elements,val=n=>E[n].value.trim(),marc=n=>[...f.querySelectorAll('[name='+n+']:checked')].map(x=>x.value),rad=n=>f.querySelector('[name='+n+']:checked').value;
+f.onsubmit=async ev=>{ev.preventDefault();erro.textContent='';const E=f.elements,val=n=>E[n].value.trim(),marc=n=>[...f.querySelectorAll('[name='+n+']:checked')].map(x=>x.value),rad=n=>(f.querySelector('[name='+n+']:checked')||{value:''}).value;
  const falta=[];
  if(modo==='R'){if(!val('evento'))falta.push('evento');if(!val('dataEvento'))falta.push('data do evento')}
  if(val('nome').length<3)falta.push('nome');if(val('telefone').replace(/\D/g,'').length<10)falta.push('telefone com DDD');
  if(!val('endereco'))falta.push('rua');if(!val('bairro'))falta.push('bairro');
  if(modo==='A'&&!marc('problemas').length)falta.push('o que aconteceu');if(modo==='R'&&!marc('danos').length&&!val('outroR'))falta.push('quais danos');
+ if(modo==='A'){if(!rad('feridos'))falta.push('se alguém ficou ferido');if(!rad('desalojados'))falta.push('se a família precisou sair de casa')}else if(!rad('risco'))falta.push('se ainda há risco');
  if(!E.aceite.checked)falta.push('confirmação da declaração');
  if(falta.length){erro.textContent='Falta preencher: '+falta.join(', ')+'.';return}
  if(!arqs.length&&!confirm('Você não anexou fotos nem vídeos. Eles ajudam muito a equipe. Enviar mesmo assim?'))return;

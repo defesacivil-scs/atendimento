@@ -226,7 +226,9 @@ f.onsubmit=async ev=>{ev.preventDefault();erro.textContent='';const E=f.elements
  const base={nome:val('nome'),telefone:val('telefone'),cpf:val('cpf'),endereco:val('endereco'),numero:val('numero'),bairro:val('bairro'),referencia:val('referencia'),relato:val('relato'),lat:gps?gps.lat:'',lon:gps?gps.lon:'',aceite:true};
  const corpo=modo==='A'?Object.assign({acao:'enviar',problemas:marc('problemas'),outro:val('outroA'),feridos:rad('feridos'),desalojados:rad('desalojados')},base)
   :Object.assign({acao:'registrar',evento:val('evento'),dataEvento:val('dataEvento').split('-').reverse().join('/'),danos:marc('danos'),outro:val('outroR'),reparo:rad('reparo'),risco:rad('risco'),familias:val('familias'),prejuizo:val('prejuizo')},base);
- let r;try{r=await chamar(corpo)}
+ /* Evento ainda não cadastrado no servidor: vai como "Outro evento", com o nome no relato. */
+ const evNovo='Tempestade severa – 13 e 14/12/2026',envio=corpo.evento===evNovo?Object.assign({},corpo,{evento:'Outro evento (informar a data)',relato:('[Evento: '+evNovo+'] '+corpo.relato).trim()}):corpo;
+ let r;try{r=await chamar(envio)}
  catch(e){erro.textContent='Não foi possível enviar: '+e.message+' Verifique a internet e tente de novo.';bt.disabled=false;bt.textContent=TXT[modo].bt;return}
  f.classList.add('oculto');document.querySelector('.abas').classList.add('oculto');document.getElementById('evt').classList.add('oculto');
  const fim=document.getElementById('fim');fim.classList.remove('oculto');document.getElementById('protN').textContent=r.protocolo;window.scrollTo(0,0);

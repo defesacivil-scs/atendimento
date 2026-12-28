@@ -74,14 +74,20 @@ function msgEquipe(p){return ['*Atendimento Defesa Civil*','*Pedido:* '+p.protoc
 /* Ficha incompleta: pedido cuja última anotação da equipe traz "Falta: ..." ou atendimento aberto sem material lançado. */
 const EQUIPE='https://defesacivil-scs.github.io/atendimento/equipe/?chave='+CHAVE;
 function faltaP(p){if(p.est==='enc'||p.est==='ate')return'';const m=String(p.obs||'').trim().split('\n').pop().match(/Falta:\s*(.+)$/i);return m?m[1].trim():''}
-const faltaV=v=>v.est==='and'&&!v.material?'material entregue (ou informar que não houve entrega)':'';
+/* Pendências dos autos em andamento: lidas da ficha completa (uma vez por visita) quando a aba é aberta. */
+const pendV={};let lendoV=false;
+const chV=v=>v.protocolo+'/'+v.visitas;
+function lePend(d){const vs=d.visitas||[],u=vs[vs.length-1]||{},f=[],m=[...String(u.findings||'').matchAll(/Ainda falta:\s*([^\n]+)/gi)].pop();if(m)f.push(m[1].trim());
+ const j=norm(f.join(' '));if(!d.requestPhone&&!j.includes('telefone'))f.push('telefone');if(!d.taxId&&!j.includes('cpf'))f.push('CPF');if(!vs.some(x=>x.nFotos||(x.fotos||[]).length))f.push('fotos');return f}
+async function lerV(ini){if(lendoV)return;lendoV=true;try{const l=D.visitas.filter(v=>v.est==='and'&&v.em>=ini&&!(chV(v) in pendV)).sort((a,b)=>b.em-a.em);const um=async()=>{for(let v;(v=l.shift());){try{pendV[chV(v)]=lePend((await api({acao:'detalhe',protocolo:v.protocolo})).dados)}catch(e){pendV[chV(v)]=[]}pinta()}};await Promise.all([um(),um(),um()])}finally{lendoV=false;pinta()}}
+const faltaV=v=>v.est==='and'?(v.material?[]:['material entregue (ou informar que não houve entrega)']).concat(pendV[chV(v)]||[]).join('; '):'';
 const linkP=p=>{const m=(p.m19.match(/M19-\d{4}-\d{4}/g)||[]).pop();return EQUIPE+(m?'&m19='+m:'&sol='+p.protocolo)};
 function caixa(f,u,m19){return '<p class="falta"><b>Falta:</b> '+esc(f)+'</p><div class="ac"><a class="b pri" target="_blank" rel="noopener" href="'+esc(u)+'">'+(m19?'Registrar complemento':'Completar e lançar no M19')+'</a></div>'}
 function cartI(x){const c=x.k==='P'?cartP(x):cartV(x),f=x.falta;return c.replace('<div class="ac">',caixa(f,x.k==='P'?linkP(x):EQUIPE+'&m19='+x.protocolo,x.k==='V'||x.m19)+'<div class="ac">')}
 function incompletas(){const a=D.pedidos.filter(faltaP).map(p=>Object.assign({},p,{k:'P',falta:faltaP(p)}));const ja=a.map(p=>p.m19).join(' ');return a.concat(D.visitas.filter(v=>faltaV(v)&&!ja.includes(v.protocolo)).map(v=>Object.assign({},v,{k:'V',falta:faltaV(v)})))}
 function pintaI(ini,q){const base=incompletas().filter(x=>x.em>=ini&&(!q||norm(Object.values(x).join(' ')).includes(q)));
  $('cont').innerHTML=[['P','agu','A lançar no M19'],['V','and','A completar no M19']].map(k=>'<button class="'+k[1]+'" data-f="'+k[0]+'" aria-pressed="'+(filtro===k[0])+'"><b>'+base.filter(x=>(x.k==='V'||x.m19?'V':'P')===k[0]).length+'</b>'+k[2]+'</button>').join('');
- $('ant').hidden=true;$('lista').innerHTML=base.filter(x=>!filtro||(x.k==='V'||x.m19?'V':'P')===filtro).sort((a,b)=>(a.k==='V')-(b.k==='V')||b.em-a.em).map(cartI).join('')||'<div class="vazio">Nenhuma ficha incompleta neste período.</div>'}
+ $('ant').hidden=true;$('lista').innerHTML=(lendoV?'<p class="mini">Lendo as pendências dos autos…</p>':'')+base.filter(x=>!filtro||(x.k==='V'||x.m19?'V':'P')===filtro).sort((a,b)=>(a.k==='V')-(b.k==='V')||b.em-a.em).map(cartI).join('')||'<div class="vazio">Nenhuma ficha incompleta neste período.</div>'}
 function extra(id){const x=extras[id];return x?'<div class="ext">'+x+'</div>':''}
 function cartP(p){const t=tel(p.telefone),po=possivel(p),ms=(p.m19.match(/M19-\d{4}-\d{4}/g)||[]);
  return '<article class="card '+p.est+'"><div class="top"><span class="mini">'+esc(p.protocolo)+' · '+quando(p.em)+'</span><span class="tag '+p.est+'">'+ROT[p.est]+'</span></div><h2>'+esc(p.bairro)+' – '+esc(p.endereco)+'</h2><p>'+esc(p.nome)+(p.prioridade==='ALTA'?' · <span class="alerta">Prioridade alta</span>':'')+'</p><p><b>'+esc(p.problemas)+'</b></p>'
@@ -92,7 +98,7 @@ function cartP(p){const t=tel(p.telefone),po=possivel(p),ms=(p.m19.match(/M19-\d
  +(p.est==='agu'||p.est==='and'?'<a class="b" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msgEquipe(p))+'">Mandar equipe</a>':'')+ms.map(m=>'<button data-a="ficha" data-p="'+m+'">Ficha '+m.slice(-4)+'</button><button data-a="laudo" data-p="'+m+'">Laudo '+m.slice(-4)+'</button>').join('')+'</div>'+extra(p.protocolo)+ms.map(extra).join('')+'</article>'}
 function cartV(v){return '<article class="card '+v.est+'"><div class="top"><span class="mini">'+esc(v.protocolo)+' · '+quando(v.em)+'</span><span class="tag '+v.est+'">'+esc(v.situacao)+'</span></div><h2>'+esc(v.bairro)+(v.bairro?' – ':'')+esc(v.endereco)+'</h2><p>'+esc(v.nome)+' · '+esc(v.tipo)+'</p><p class="mini">'+esc(v.vistoriador)+' · '+v.visitas+(v.visitas===1?' visita':' visitas')+'</p>'+(v.material?'<p><b>Material:</b> '+esc(v.material)+(v.entrega&&v.entrega!=='Não se aplica'?' ('+esc(v.entrega.toLowerCase())+')':'')+'</p>':'')+(!v.material&&v.est!=='enc'?'<p class="mini">Nenhum material entregue registrado.</p>':'')+(v.pedido?'<p class="mini">Pedido '+esc(v.pedido)+'</p>':'')+'<div class="ac"><button data-a="ficha" data-p="'+esc(v.protocolo)+'">Ver ficha e fotos</button>'+(v.laudo?'<button data-a="laudo" data-p="'+esc(v.protocolo)+'">Laudo PDF</button>':'')+'</div>'+extra(v.protocolo)+'</article>'}
 function pinta(){if(!D)return;const h=new Date();h.setHours(0,0,0,0);const ini=h.getTime()-Number($('per').value)*864e5,q=norm($('q').value);
- $('abI').textContent='Incompletas ('+incompletas().length+')';if(aba==='I')return pintaI(ini,q);
+ $('abI').textContent='Incompletas ('+incompletas().filter(x=>x.em>=h.getTime()-6*864e5).length+')';if(aba==='I'){if(!lendoV&&D.visitas.some(v=>v.est==='and'&&v.em>=ini&&!(chV(v) in pendV)))lerV(ini);return pintaI(ini,q)}
  const base=(aba==='P'?D.pedidos:D.visitas).filter(x=>x.em>=ini&&(!q||norm(Object.values(x).join(' ')).includes(q)));
  const n=k=>base.filter(x=>x.est===k).length;
  $('cont').innerHTML=(aba==='P'?['agu','and','ate']:['and','ate','enc']).map(k=>'<button class="'+k+'" data-f="'+k+'" aria-pressed="'+(filtro===k)+'"><b>'+n(k)+'</b>'+(aba==='V'&&k==='ate'?'Concluídas':aba==='V'&&k==='enc'?'Canceladas':ROT[k])+'</button>').join('');
@@ -115,7 +121,7 @@ $('lista').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)re
   else{const l=await api({acao:'painelLaudo',protocolo:p}),u=Uint8Array.from(atob(l.b64),c=>c.charCodeAt(0));arq[p]=new File([u],l.nome,{type:'application/pdf'});const pode=navigator.canShare&&navigator.canShare({files:[arq[p]]});extras[p]='<!--laudo--><div class="ac"><a class="b" target="_blank" href="'+URL.createObjectURL(arq[p])+'">Abrir '+esc(l.nome)+'</a>'+(pode?'<button data-a="envia" data-p="'+esc(p)+'">Enviar</button>':'')+'</div>'}
  }catch(x){extras[p]='<!--erro--><span class="alerta">'+esc(x.message)+'</span>'}pinta()};
 $('cont').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=filtro===b.dataset.f?'':b.dataset.f;pinta()}};
-const troca=a=>{aba=a;filtro='';$('abP').setAttribute('aria-selected',a==='P');$('abV').setAttribute('aria-selected',a==='V');$('abI').setAttribute('aria-selected',a==='I');if(a==='I')$('per').value='9999';pinta()};
+const troca=a=>{aba=a;filtro='';$('abP').setAttribute('aria-selected',a==='P');$('abV').setAttribute('aria-selected',a==='V');$('abI').setAttribute('aria-selected',a==='I');if(a==='I'&&$('per').value==='0')$('per').value='6';pinta()};
 $('abP').onclick=()=>troca('P');$('abV').onclick=()=>troca('V');$('abI').onclick=()=>troca('I');$('per').onchange=$('q').oninput=pinta;$('at').onclick=carrega;$('ant').onclick=()=>{$('per').value='9999';filtro='agu';pinta()};
 if(!CHAVE){$('hora').textContent='';$('at').hidden=true;$('av').hidden=false;$('av').textContent='Link incompleto: abra o endereço com a chave de acesso.'}
 else{carrega();setInterval(()=>{if(!document.hidden)carrega()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega()})}

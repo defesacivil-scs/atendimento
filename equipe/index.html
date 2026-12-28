@@ -305,6 +305,8 @@ form.onsubmit=async ev=>{
 };
 // Link de um pedido: ?sol=SOL-2026-0001 já abre com os dados do cidadão
 {const s=(new URLSearchParams(location.search).get('sol')||'').trim().slice(0,20);if(CHAVE&&s){solP.value=s;document.getElementById('buscarSol').click()}}
+// Link de um atendimento já aberto: ?m19=M19-2026-0001 abre como complemento
+{const m=((new URLSearchParams(location.search).get('m19')||'').toUpperCase().match(/^M19-\d{4}-\d{4}$/)||[''])[0];if(CHAVE&&m){form.querySelector('[name=recordType][value=complemento]').checked=true;atualizaTipo();refP.value=m;document.getElementById('buscar').click()}}
 }
 </script>
 </body>

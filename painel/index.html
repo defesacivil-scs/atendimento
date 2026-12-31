@@ -21,6 +21,8 @@ main{max-width:760px;margin:auto;padding:12px}
 button,a.b{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;min-height:44px;padding:8px 12px;border:1px solid #1f2f6b;background:#fff;color:#1f2f6b;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .cont{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cont button{flex-direction:column;padding:8px 4px;font-size:13px;line-height:1.2;border:2px solid transparent}
+
+.cont.q4{grid-template-columns:repeat(4,1fr);gap:6px}.cont.q4 button{font-size:11.5px;padding:8px 2px}
 .cont b{font-size:28px;line-height:1.1}
 .agu{color:#a4161a}.and{color:#1a3d8f}.ate{color:#14652f}.enc{color:#4a5563}
 .cont [aria-pressed=true]{border-color:currentColor}
@@ -53,7 +55,7 @@ button:focus-visible,a.b:focus-visible,input:focus-visible,select:focus-visible,
 <main>
 <div class="abas" role="tablist"><button role="tab" id="abP" aria-selected="true">Pedidos do cidadão</button><button role="tab" id="abV" aria-selected="false">Visitas e laudos</button><button role="tab" id="abI" aria-selected="false">Incompletas</button></div>
 <div class="cont" id="cont"></div>
-<div class="filt"><select id="per" aria-label="Período"><option value="0">Hoje</option><option value="6">7 dias</option><option value="9999">Todos</option></select><input id="q" type="search" placeholder="Bairro, rua, nome ou protocolo" aria-label="Buscar"></div>
+<div class="filt"><select id="per" aria-label="Período"><option value="0">Hoje</option><option value="6" selected>7 dias</option><option value="9999">Todos</option></select><input id="q" type="search" placeholder="Bairro, rua, nome ou protocolo" aria-label="Buscar"></div>
 <div id="st"><span id="hora" role="status">Carregando…</span><button id="at">Atualizar</button></div>
 <div id="av" class="av" hidden></div>
 <button id="ant" hidden style="width:100%;margin:0 0 10px;color:#a4161a;border-color:#a4161a"></button>
@@ -81,11 +83,11 @@ const URL_M19='https://script.google.com/macros/s/AKfycbyUd9BlMSmUNPRoKvhOuEdh3s
 const CHAVE=((new URLSearchParams(location.search).get('chave')||'').match(/^[0-9a-f]{48}/i)||[''])[0].toLowerCase();
 const $=i=>document.getElementById(i),esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const ROT={agu:'Aguardando',and:'Em atendimento',ate:'Atendido',enc:'Encerrado'};
+const ROT={agu:'Aguardando',and:'Em atendimento',ate:'Atendido',enc:'Arquivado'};
 let D=null,aba='P',filtro='',ocupado=false;const extras={};
 const URL_SOL='https://script.google.com/macros/s/AKfycbyrNaTHFEfzOHmZOLtcnw-xgEwYfCSZ-gMLvZHcHNy2UYpUCh_VnrzgBhq3SmM7hlSBKg/exec';
-async function api(o){const r=await fetch(o.acao==='ligEditar'?URL_SOL:URL_M19,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chave:CHAVE},o))});const j=await r.json();if(!j.ok)throw Error(j.erro||'Falha na consulta.');return j}
-const FIM=/^(Duplicad|Cancelad|Sem necessidade|Não procede|Arquivad|Excluir)/;
+async function api(o){const r=await fetch(/^lig/.test(o.acao)?URL_SOL:URL_M19,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chave:CHAVE},o))});const j=await r.json();if(!j.ok)throw Error(j.erro||'Falha na consulta.');return j}
+const FIM=/^(Duplicad|Cancelad|Sem necessidade|Não encontrad|Não procede|Arquivad|Excluir)/;
 function estP(p){return FIM.test(p.situacao)?'enc':/^(Atendida|Resolvido)/.test(p.situacao)?'ate':(/^(Em atendimento|Encaminhad)/.test(p.situacao)||p.m19)?'and':'agu'}
 function estV(v){return FIM.test(v.situacao)?'enc':/^(Em atendimento|Complementar|Refazer)/.test(v.situacao)?'and':'ate'}
 const chaveEnd=e=>{const n=norm(e).replace(/^(rua|r|avenida|av|travessa|trav|estrada|corredor) /,'');return /\d/.test(n)&&/[a-z]{3}/.test(n)?n:''};
@@ -110,7 +112,7 @@ function caixa(f,u,m19){return '<p class="falta"><b>Falta:</b> '+esc(f)+'</p><di
 function cartI(x){const c=x.k==='P'?cartP(x):cartV(x),f=x.falta;return c.replace('<div class="ac">',caixa(f,x.k==='P'?linkP(x):EQUIPE+'&m19='+x.protocolo,x.k==='V'||x.m19)+'<div class="ac">')}
 function incompletas(){const a=D.pedidos.filter(faltaP).map(p=>Object.assign({},p,{k:'P',falta:faltaP(p)}));const ja=a.map(p=>p.m19).join(' ');return a.concat(D.visitas.filter(v=>faltaV(v)&&!ja.includes(v.protocolo)).map(v=>Object.assign({},v,{k:'V',falta:faltaV(v)})))}
 function pintaI(ini,q){const base=incompletas().filter(x=>x.em>=ini&&(!q||norm(Object.values(x).join(' ')).includes(q)));
- $('cont').innerHTML=[['P','agu','A lançar no M19'],['V','and','A completar no M19']].map(k=>'<button class="'+k[1]+'" data-f="'+k[0]+'" aria-pressed="'+(filtro===k[0])+'"><b>'+base.filter(x=>(x.k==='V'||x.m19?'V':'P')===k[0]).length+'</b>'+k[2]+'</button>').join('');
+ $('cont').className='cont';$('cont').innerHTML=[['P','agu','A lançar no M19'],['V','and','A completar no M19']].map(k=>'<button class="'+k[1]+'" data-f="'+k[0]+'" aria-pressed="'+(filtro===k[0])+'"><b>'+base.filter(x=>(x.k==='V'||x.m19?'V':'P')===k[0]).length+'</b>'+k[2]+'</button>').join('');
  $('ant').hidden=true;$('lista').innerHTML=(lendoV?'<p class="mini">Lendo as pendências dos autos…</p>':'')+base.filter(x=>!filtro||(x.k==='V'||x.m19?'V':'P')===filtro).sort((a,b)=>(a.k==='V')-(b.k==='V')||b.em-a.em).map(cartI).join('')||'<div class="vazio">Nenhuma ficha incompleta neste período.</div>'}
 function extra(id){const x=extras[id];return x?'<div class="ext">'+x+'</div>':''}
 function cartP(p){const t=tel(p.telefone),po=possivel(p),ms=(p.m19.match(/M19-\d{4}-\d{4}/g)||[]);
@@ -118,15 +120,15 @@ function cartP(p){const t=tel(p.telefone),po=possivel(p),ms=(p.m19.match(/M19-\d
  +(p.feridos==='Sim'?'<p class="alerta">Há feridos</p>':'')+(p.desalojados==='Sim'?'<p class="alerta">Família precisou sair de casa</p>':'')+(p.relato?'<p>'+esc(p.relato)+'</p>':'')+(p.referencia?'<p class="mini">Referência: '+esc(p.referencia)+'</p>':'')
  +(ms.length?'<p class="mini">Atendimento '+esc(ms.join(', '))+(p.atendido?' · '+esc(p.atendido):'')+'</p>':'')+(p.obs?'<p class="mini" style="white-space:pre-line">'+esc(p.obs)+'</p>':'')
  +(po?'<p class="poss">Pode já ter sido atendido: '+esc(po.protocolo)+', '+esc(po.endereco)+' ('+esc(po.vistoriador)+'). Confira.</p>':'')
- +'<div class="ac"><button class="edt" data-a="editar" data-p="'+esc(p.protocolo)+'">Editar / complementar</button>'+(t?'<a class="b" href="tel:'+t+'">Ligar</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/55'+t+'">WhatsApp</a>':'')+'<a class="b" target="_blank" rel="noopener" href="'+esc(mapa(p))+'">Mapa</a>'+(p.fotos?'<button data-a="fotos" data-p="'+esc(p.protocolo)+'">Fotos ('+p.fotos+')</button>':'')
+ +'<div class="ac"><button class="edt" data-a="editar" data-p="'+esc(p.protocolo)+'">Editar / complementar</button>'+(p.tipo==='SOL'&&(p.est==='agu'||p.est==='and')?'<button data-a="arquivar" data-p="'+esc(p.protocolo)+'">Não encontrado</button>':'')+(t?'<a class="b" href="tel:'+t+'">Ligar</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/55'+t+'">WhatsApp</a>':'')+'<a class="b" target="_blank" rel="noopener" href="'+esc(mapa(p))+'">Mapa</a>'+(p.fotos?'<button data-a="fotos" data-p="'+esc(p.protocolo)+'">Fotos ('+p.fotos+')</button>':'')
  +(p.est==='agu'||p.est==='and'?'<a class="b" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msgEquipe(p))+'">Mandar equipe</a>':'')+ms.map(m=>'<button data-a="ficha" data-p="'+m+'">Ficha '+m.slice(-4)+'</button><button data-a="laudo" data-p="'+m+'">Laudo '+m.slice(-4)+'</button>').join('')+'</div>'+extra(p.protocolo)+ms.map(extra).join('')+'</article>'}
 function cartV(v){return '<article class="card '+v.est+'"><div class="top"><span class="mini">'+esc(v.protocolo)+' · '+quando(v.em)+'</span><span class="tag '+v.est+'">'+esc(v.situacao)+'</span></div><h2>'+esc(v.bairro)+(v.bairro?' – ':'')+esc(v.endereco)+'</h2><p>'+esc(v.nome)+' · '+esc(v.tipo)+'</p><p class="mini">'+esc(v.vistoriador)+' · '+v.visitas+(v.visitas===1?' visita':' visitas')+'</p>'+(v.material?'<p><b>Material:</b> '+esc(v.material)+(v.entrega&&v.entrega!=='Não se aplica'?' ('+esc(v.entrega.toLowerCase())+')':'')+'</p>':'')+(!v.material&&v.est!=='enc'?'<p class="mini">Nenhum material entregue registrado.</p>':'')+(v.pedido?'<p class="mini">Pedido '+esc(v.pedido)+'</p>':'')+'<div class="ac"><button data-a="ficha" data-p="'+esc(v.protocolo)+'">Ver ficha e fotos</button>'+(v.laudo?'<button data-a="laudo" data-p="'+esc(v.protocolo)+'">Laudo PDF</button>':'')+'</div>'+extra(v.protocolo)+'</article>'}
 function pinta(){if(!D)return;const h=new Date();h.setHours(0,0,0,0);const ini=h.getTime()-Number($('per').value)*864e5,q=norm($('q').value);
  $('abI').textContent='Incompletas ('+incompletas().filter(x=>x.em>=h.getTime()-6*864e5).length+')';if(aba==='I'){if(!lendoV&&D.visitas.some(v=>v.est==='and'&&v.em>=ini&&!(chV(v) in pendV)))lerV(ini);return pintaI(ini,q)}
  const base=(aba==='P'?D.pedidos:D.visitas).filter(x=>x.em>=ini&&(!q||norm(Object.values(x).join(' ')).includes(q)));
  const n=k=>base.filter(x=>x.est===k).length;
- $('cont').innerHTML=(aba==='P'?['agu','and','ate']:['and','ate','enc']).map(k=>'<button class="'+k+'" data-f="'+k+'" aria-pressed="'+(filtro===k)+'"><b>'+n(k)+'</b>'+(aba==='V'&&k==='ate'?'Concluídas':aba==='V'&&k==='enc'?'Canceladas':ROT[k])+'</button>').join('');
- const ord={agu:0,and:1,ate:2,enc:3};const l=base.filter(x=>!filtro||x.est===filtro).sort((a,b)=>aba==='V'?b.em-a.em:(ord[a.est]-ord[b.est]||(b.prioridade==='ALTA')-(a.prioridade==='ALTA')||b.em-a.em));
+ $('cont').className='cont'+(aba==='P'?' q4':'');$('cont').innerHTML=(aba==='P'?['agu','and','ate','enc']:['and','ate','enc']).map(k=>'<button class="'+k+'" data-f="'+k+'" aria-pressed="'+(filtro===k)+'"><b>'+n(k)+'</b>'+(aba==='V'&&k==='ate'?'Concluídas':aba==='V'&&k==='enc'?'Canceladas':ROT[k])+'</button>').join('');
+ const ord={agu:0,and:1,ate:2,enc:3};const l=base.filter(x=>filtro?x.est===filtro:aba==='V'||q||x.est!=='enc').sort((a,b)=>aba==='V'?b.em-a.em:(ord[a.est]-ord[b.est]||(b.prioridade==='ALTA')-(a.prioridade==='ALTA')||b.em-a.em));
  const ant=aba==='P'&&!q?D.pedidos.filter(x=>x.est==='agu'&&x.em<ini).length:0;
  $('ant').hidden=!ant;$('ant').textContent=ant+(ant===1?' pedido mais antigo ainda aguardando':' pedidos mais antigos ainda aguardando')+' – ver';
  $('lista').innerHTML=l.map(aba==='P'?cartP:cartV).join('')||'<div class="vazio">Nada encontrado neste período.</div>'}
@@ -136,7 +138,7 @@ async function carrega(){if(ocupado)return;ocupado=true;$('at').disabled=true;
  finally{ocupado=false;$('at').disabled=false}}
 const kv=l=>'<dl>'+l.filter(x=>x[1]).map(x=>'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>').join('')+'</dl>',imgs=f=>'<div class="ft">'+f.filter(u=>/^data:image\//.test(u)).map(u=>'<img src="'+u+'" alt="Foto do atendimento">').join('')+'</div>';
 const arq={};
-$('lista').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,p=b.dataset.p;if(a==='editar')return abreEd(p);
+$('lista').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,p=b.dataset.p;if(a==='editar')return abreEd(p);if(a==='arquivar')return abreEd(p,true);
  if(a==='envia'){try{await navigator.share({files:[arq[p]],title:arq[p].name})}catch(x){}return}
  if(extras[p]&&extras[p].startsWith('<!--'+a)){delete extras[p];pinta();return}
  b.disabled=true;b.textContent='Carregando…';
@@ -145,18 +147,18 @@ $('lista').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)re
   else{const l=await api({acao:'painelLaudo',protocolo:p}),u=Uint8Array.from(atob(l.b64),c=>c.charCodeAt(0));arq[p]=new File([u],l.nome,{type:'application/pdf'});const pode=navigator.canShare&&navigator.canShare({files:[arq[p]]});extras[p]='<!--laudo--><div class="ac"><a class="b" target="_blank" href="'+URL.createObjectURL(arq[p])+'">Abrir '+esc(l.nome)+'</a>'+(pode?'<button data-a="envia" data-p="'+esc(p)+'">Enviar</button>':'')+'</div>'}
  }catch(x){extras[p]='<!--erro--><span class="alerta">'+esc(x.message)+'</span>'}pinta()};
 /* ---- editar e complementar o pedido ---- */
-const SIT={SOL:['Nova','Em análise','Encaminhada para vistoria','Em atendimento (ver M19)','Atendida (ver M19)','Duplicada','Sem necessidade de atendimento','Cancelada'],REG:['Novo','Em análise','Vistoria necessária','Validado – usar no S2ID','Encaminhado a outro órgão','Resolvido','Duplicado','Não procede']};
+const SIT={SOL:['Nova','Em análise','Encaminhada para vistoria','Em atendimento (ver M19)','Atendida (ver M19)','Duplicada','Sem necessidade de atendimento','Não encontrada (arquivada)','Cancelada'],REG:['Novo','Em análise','Vistoria necessária','Validado – usar no S2ID','Encaminhado a outro órgão','Resolvido','Duplicado','Não procede']};
 const CAMPOS=['situacao','prioridade','nome','telefone','endereco','bairro','referencia','problemas','feridos','desalojados'];
 let ED=null;const fe=$('fe'),dlg=$('dlg');
 const mem={ler(){try{return localStorage.getItem('dc_quem')||''}catch(e){return''}},gravar(v){try{localStorage.setItem('dc_quem',v)}catch(e){}}};
 const ult=p=>{const m=String(p.obs||'').trim().split('\n').pop().match(/Falta:\s*(.+)$/i);return m?m[1].trim():''};
 const erroEd=m=>{$('feE').hidden=!m;$('feE').textContent=m||'';if(m)$('feE').scrollIntoView({block:'nearest'})};
-function abreEd(prot){const p=D.pedidos.find(x=>x.protocolo===prot);if(!p)return;const E=fe.elements;fe.reset();erroEd('');fe.querySelector('details').open=false;
+function abreEd(prot,arq){const p=D.pedidos.find(x=>x.protocolo===prot);if(!p)return;const E=fe.elements;fe.reset();erroEd('');fe.querySelector('details').open=false;
  $('feS').textContent=p.protocolo+' · '+p.nome+' · '+p.endereco+' – '+p.bairro;
  const op=(n,l,v)=>{E[n].innerHTML=(l.includes(v)?l:[v].concat(l)).map(x=>'<option value="'+esc(x)+'">'+esc(x||'Não informado').replace(' (ver M19)','')+'</option>').join('');E[n].value=v};
  op('situacao',SIT[p.tipo]||SIT.SOL,p.situacao);op('prioridade',['ALTA','Média','Normal'],p.prioridade);op('feridos',['Não','Sim'],p.feridos);op('desalojados',['Não','Sim'],p.desalojados);
  ['nome','telefone','endereco','bairro','referencia','problemas'].forEach(k=>{E[k].value=p[k]});$('lbPri').hidden=$('lbPes').hidden=p.tipo==='REG';
- const falta=ult(p);E.falta.value=falta;E.quem.value=mem.ler();ED={p:p,falta:falta,envio:Date.now()+'-'+Math.random().toString(36).slice(2),salvando:false,ini:{}};CAMPOS.forEach(k=>{ED.ini[k]=E[k].value});dlg.showModal();E.complemento.focus()}
+ const falta=ult(p);E.falta.value=falta;E.quem.value=mem.ler();ED={p:p,falta:falta,envio:Date.now()+'-'+Math.random().toString(36).slice(2),salvando:false,ini:{}};CAMPOS.forEach(k=>{ED.ini[k]=E[k].value});if(arq){E.situacao.value='Não encontrada (arquivada)';E.falta.value='';$('feS').textContent+='. Ao salvar, sai da lista e fica em Arquivados. Para reabrir, mude a situação.'}$('feT').textContent=arq?'Não encontrado: arquivar':'Editar e complementar';E.complemento.placeholder=arq?'Ex.: fomos ao local às 16h, o número não existe e o telefone não atende.':'Ex.: ligou às 14h. Já tem lona. Precisa de 10 telhas de 2,44 m, 4 mm.';dlg.showModal();E.complemento.focus()}
 const mudouEd=()=>{const E=fe.elements;return ED&&(E.complemento.value.trim()||E.falta.value.trim()!==ED.falta||CAMPOS.some(k=>E[k].value!==ED.ini[k]))};
 function fechaEd(){if(!ED||ED.salvando)return;if(mudouEd()&&!ED.sair){ED.sair=true;erroEd('Há alterações não salvas. Toque em Cancelar de novo para sair sem salvar.');return}ED=null;dlg.close()}
 $('feX').onclick=fechaEd;dlg.oncancel=e=>{e.preventDefault();fechaEd()};fe.oninput=()=>{if(ED&&ED.sair){ED.sair=false;erroEd('')}};
@@ -166,7 +168,7 @@ fe.onsubmit=async ev=>{ev.preventDefault();if(!ED||ED.salvando)return;const E=fe
  if('telefone' in novo&&novo.telefone.replace(/\D/g,'').length<10){fe.querySelector('details').open=true;return erroEd('Informe o telefone com DDD.')}
  if(['nome','endereco','bairro','problemas'].some(k=>k in novo&&!novo[k])){fe.querySelector('details').open=true;return erroEd('Nome, endereço, bairro e o que aconteceu não podem ficar vazios.')}
  if(quem.length<3){E.quem.focus();return erroEd('Informe seu nome.')}
- let compl=E.complemento.value.trim();const falta=E.falta.value.trim();if(ED.falta&&!falta)compl=(compl?compl.replace(/[.\s]+$/,'')+'. ':'')+'Pendência resolvida ('+ED.falta+')';
+ let compl=E.complemento.value.trim();const falta=E.falta.value.trim();if(ED.falta&&!falta&&!/^Não encontrada/.test(E.situacao.value))compl=(compl?compl.replace(/[.\s]+$/,'')+'. ':'')+'Pendência resolvida ('+ED.falta+')';
  const este=ED,prot=ED.p.protocolo;este.salvando=true;$('feOk').disabled=$('feX').disabled=true;$('feOk').textContent='Salvando…';
  try{await api({acao:'ligEditar',protocolo:prot,novo:novo,antes:antes,complemento:compl,falta:falta,quem:quem,envio:este.envio});mem.gravar(quem);ED=null;dlg.close();$('hora').textContent=prot+' salvo. Atualizando…';ocupado=false;await carrega();$('hora').textContent=prot+' salvo. '+$('hora').textContent}
  catch(e){este.salvando=false;erroEd(e.message==='Failed to fetch'||e.message==='Load failed'?'Sem conexão. O texto continua aqui: tente salvar de novo.':e.message)}

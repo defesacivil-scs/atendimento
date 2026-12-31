@@ -39,6 +39,12 @@ button,a.b{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;min-hei
 .ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ac>*{flex:1 1 auto;font-size:14px}
 .ext{margin-top:10px}.ext img{width:100%;border-radius:8px;margin:4px 0}.ext dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:14px;margin:6px 0}.ext dt{color:#4a5b70}.ext dd{margin:0}
 .ext .ft{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.edt{background:#e8620f;color:#fff;border-color:#e8620f}.edt:hover{background:#c9520a}
+dialog{border:0;border-radius:12px;padding:0;width:min(620px,calc(100vw - 16px));max-height:calc(100dvh - 16px);color:#17283b}dialog::backdrop{background:rgba(10,20,45,.6)}
+#fe{padding:14px;display:grid;gap:12px}#fe h2{font-size:18px;margin:0}#fe label{display:grid;gap:4px;font-size:14px;font-weight:600}#fe input,#fe select,#fe textarea{font:inherit;font-weight:400;font-size:16px;padding:10px;border:1px solid #aab9c8;border-radius:8px;background:#fff;color:inherit;width:100%;min-width:0}
+#fe textarea{min-height:92px;resize:vertical}#fe .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}#fe .mini{font-weight:400;margin:0}#fe details{border:1px solid #d3dce6;border-radius:8px;padding:0 10px}#fe summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}#fe details>div{display:grid;gap:12px;padding:4px 0 12px}
+#fe .pe{position:sticky;bottom:0;background:#fff;display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 2px;border-top:1px solid #d3dce6}#fe .pe button{flex:1}#fe .pri{background:#1f2f6b;color:#fff}#fe .erro{color:#a4161a;font-weight:700;margin:0;flex:1 0 100%}
+button:focus-visible,a.b:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #e8620f;outline-offset:2px}
 .vazio{text-align:center;padding:30px;color:#4a5b70}
 </style>
 </head>
@@ -53,6 +59,23 @@ button,a.b{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;min-hei
 <button id="ant" hidden style="width:100%;margin:0 0 10px;color:#a4161a;border-color:#a4161a"></button>
 <div id="lista"></div>
 </main>
+<dialog id="dlg" aria-labelledby="feT"><form id="fe" novalidate>
+<div><h2 id="feT">Editar e complementar</h2><p class="mini" id="feS"></p></div>
+<label>Complemento do atendimento<textarea name="complemento" maxlength="2000" placeholder="Ex.: ligou às 14h. Já tem lona. Precisa de 10 telhas de 2,44 m, 4 mm."></textarea></label>
+<label>O que ainda falta<input name="falta" maxlength="500" placeholder="Ex.: 10 telhas e retirada da árvore"><span class="mini">Se estiver preenchido, o pedido aparece em Incompletas. Apague quando estiver resolvido.</span></label>
+<div class="duas"><label>Situação<select name="situacao"></select></label><label id="lbPri">Prioridade<select name="prioridade"><option>ALTA</option><option>Média</option><option>Normal</option></select></label></div>
+<details><summary>Corrigir os dados do cadastro</summary><div>
+<label>Nome<input name="nome" maxlength="120" autocomplete="off"></label>
+<label>Telefone com DDD<input name="telefone" type="tel" inputmode="tel" maxlength="30" autocomplete="off"></label>
+<label>Endereço e número<input name="endereco" maxlength="220" autocomplete="off"></label>
+<label>Bairro ou localidade<input name="bairro" maxlength="120" autocomplete="off"></label>
+<label>Ponto de referência<input name="referencia" maxlength="200" autocomplete="off"></label>
+<label>O que aconteceu<input name="problemas" maxlength="400" autocomplete="off"></label>
+<div class="duas" id="lbPes"><label>Há feridos?<select name="feridos"><option>Não</option><option>Sim</option></select></label><label>Saiu de casa?<select name="desalojados"><option>Não</option><option>Sim</option></select></label></div>
+</div></details>
+<label>Seu nome<input name="quem" maxlength="80" autocomplete="name" placeholder="Fica registrado junto da alteração"></label>
+<div class="pe"><p class="erro" id="feE" role="alert" hidden></p><button type="button" id="feX">Cancelar</button><button class="pri" id="feOk">Salvar</button></div>
+</form></dialog>
 <script>
 const URL_M19='https://script.google.com/macros/s/AKfycbyUd9BlMSmUNPRoKvhOuEdh3syJH3di1RUwz_2jOgl0FGdfEzvmQlt0KKI5pdUT7eMhJg/exec';
 const CHAVE=((new URLSearchParams(location.search).get('chave')||'').match(/^[0-9a-f]{48}/i)||[''])[0].toLowerCase();
@@ -60,7 +83,8 @@ const $=i=>document.getElementById(i),esc=t=>String(t==null?'':t).replace(/[&<>"
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const ROT={agu:'Aguardando',and:'Em atendimento',ate:'Atendido',enc:'Encerrado'};
 let D=null,aba='P',filtro='',ocupado=false;const extras={};
-async function api(o){const r=await fetch(URL_M19,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chave:CHAVE},o))});const j=await r.json();if(!j.ok)throw Error(j.erro||'Falha na consulta.');return j}
+const URL_SOL='https://script.google.com/macros/s/AKfycbyrNaTHFEfzOHmZOLtcnw-xgEwYfCSZ-gMLvZHcHNy2UYpUCh_VnrzgBhq3SmM7hlSBKg/exec';
+async function api(o){const r=await fetch(o.acao==='ligEditar'?URL_SOL:URL_M19,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chave:CHAVE},o))});const j=await r.json();if(!j.ok)throw Error(j.erro||'Falha na consulta.');return j}
 const FIM=/^(Duplicad|Cancelad|Sem necessidade|Não procede|Arquivad|Excluir)/;
 function estP(p){return FIM.test(p.situacao)?'enc':/^(Atendida|Resolvido)/.test(p.situacao)?'ate':(/^(Em atendimento|Encaminhad)/.test(p.situacao)||p.m19)?'and':'agu'}
 function estV(v){return FIM.test(v.situacao)?'enc':/^(Em atendimento|Complementar|Refazer)/.test(v.situacao)?'and':'ate'}
@@ -94,7 +118,7 @@ function cartP(p){const t=tel(p.telefone),po=possivel(p),ms=(p.m19.match(/M19-\d
  +(p.feridos==='Sim'?'<p class="alerta">Há feridos</p>':'')+(p.desalojados==='Sim'?'<p class="alerta">Família precisou sair de casa</p>':'')+(p.relato?'<p>'+esc(p.relato)+'</p>':'')+(p.referencia?'<p class="mini">Referência: '+esc(p.referencia)+'</p>':'')
  +(ms.length?'<p class="mini">Atendimento '+esc(ms.join(', '))+(p.atendido?' · '+esc(p.atendido):'')+'</p>':'')+(p.obs?'<p class="mini" style="white-space:pre-line">'+esc(p.obs)+'</p>':'')
  +(po?'<p class="poss">Pode já ter sido atendido: '+esc(po.protocolo)+', '+esc(po.endereco)+' ('+esc(po.vistoriador)+'). Confira.</p>':'')
- +'<div class="ac">'+(t?'<a class="b" href="tel:'+t+'">Ligar</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/55'+t+'">WhatsApp</a>':'')+'<a class="b" target="_blank" rel="noopener" href="'+esc(mapa(p))+'">Mapa</a>'+(p.fotos?'<button data-a="fotos" data-p="'+esc(p.protocolo)+'">Fotos ('+p.fotos+')</button>':'')
+ +'<div class="ac"><button class="edt" data-a="editar" data-p="'+esc(p.protocolo)+'">Editar / complementar</button>'+(t?'<a class="b" href="tel:'+t+'">Ligar</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/55'+t+'">WhatsApp</a>':'')+'<a class="b" target="_blank" rel="noopener" href="'+esc(mapa(p))+'">Mapa</a>'+(p.fotos?'<button data-a="fotos" data-p="'+esc(p.protocolo)+'">Fotos ('+p.fotos+')</button>':'')
  +(p.est==='agu'||p.est==='and'?'<a class="b" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msgEquipe(p))+'">Mandar equipe</a>':'')+ms.map(m=>'<button data-a="ficha" data-p="'+m+'">Ficha '+m.slice(-4)+'</button><button data-a="laudo" data-p="'+m+'">Laudo '+m.slice(-4)+'</button>').join('')+'</div>'+extra(p.protocolo)+ms.map(extra).join('')+'</article>'}
 function cartV(v){return '<article class="card '+v.est+'"><div class="top"><span class="mini">'+esc(v.protocolo)+' · '+quando(v.em)+'</span><span class="tag '+v.est+'">'+esc(v.situacao)+'</span></div><h2>'+esc(v.bairro)+(v.bairro?' – ':'')+esc(v.endereco)+'</h2><p>'+esc(v.nome)+' · '+esc(v.tipo)+'</p><p class="mini">'+esc(v.vistoriador)+' · '+v.visitas+(v.visitas===1?' visita':' visitas')+'</p>'+(v.material?'<p><b>Material:</b> '+esc(v.material)+(v.entrega&&v.entrega!=='Não se aplica'?' ('+esc(v.entrega.toLowerCase())+')':'')+'</p>':'')+(!v.material&&v.est!=='enc'?'<p class="mini">Nenhum material entregue registrado.</p>':'')+(v.pedido?'<p class="mini">Pedido '+esc(v.pedido)+'</p>':'')+'<div class="ac"><button data-a="ficha" data-p="'+esc(v.protocolo)+'">Ver ficha e fotos</button>'+(v.laudo?'<button data-a="laudo" data-p="'+esc(v.protocolo)+'">Laudo PDF</button>':'')+'</div>'+extra(v.protocolo)+'</article>'}
 function pinta(){if(!D)return;const h=new Date();h.setHours(0,0,0,0);const ini=h.getTime()-Number($('per').value)*864e5,q=norm($('q').value);
@@ -112,7 +136,7 @@ async function carrega(){if(ocupado)return;ocupado=true;$('at').disabled=true;
  finally{ocupado=false;$('at').disabled=false}}
 const kv=l=>'<dl>'+l.filter(x=>x[1]).map(x=>'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>').join('')+'</dl>',imgs=f=>'<div class="ft">'+f.filter(u=>/^data:image\//.test(u)).map(u=>'<img src="'+u+'" alt="Foto do atendimento">').join('')+'</div>';
 const arq={};
-$('lista').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,p=b.dataset.p;
+$('lista').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,p=b.dataset.p;if(a==='editar')return abreEd(p);
  if(a==='envia'){try{await navigator.share({files:[arq[p]],title:arq[p].name})}catch(x){}return}
  if(extras[p]&&extras[p].startsWith('<!--'+a)){delete extras[p];pinta();return}
  b.disabled=true;b.textContent='Carregando…';
@@ -120,6 +144,33 @@ $('lista').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)re
   else if(a==='ficha'){const d=(await api({acao:'detalhe',protocolo:p})).dados;extras[p]='<!--ficha-->'+kv([['Situação',d.situacao],['Telefone',d.requestPhone],['Relato',d.requestNarrative],['Material',d.material]])+d.visitas.map(v=>'<b>Visita '+v.n+' – '+esc(v.data)+'</b>'+kv([['Tipo',v.tipo],['Responsável',v.technician],['Constatado',v.findings],['Parecer',v.technicalOpinion],['Entrega',v.deliveryStatus],['Fotos',v.semFotos?'Sem fotos – '+v.motivoSemFotos:'']])+imgs(v.fotos||[])).join('')}
   else{const l=await api({acao:'painelLaudo',protocolo:p}),u=Uint8Array.from(atob(l.b64),c=>c.charCodeAt(0));arq[p]=new File([u],l.nome,{type:'application/pdf'});const pode=navigator.canShare&&navigator.canShare({files:[arq[p]]});extras[p]='<!--laudo--><div class="ac"><a class="b" target="_blank" href="'+URL.createObjectURL(arq[p])+'">Abrir '+esc(l.nome)+'</a>'+(pode?'<button data-a="envia" data-p="'+esc(p)+'">Enviar</button>':'')+'</div>'}
  }catch(x){extras[p]='<!--erro--><span class="alerta">'+esc(x.message)+'</span>'}pinta()};
+/* ---- editar e complementar o pedido ---- */
+const SIT={SOL:['Nova','Em análise','Encaminhada para vistoria','Em atendimento (ver M19)','Atendida (ver M19)','Duplicada','Sem necessidade de atendimento','Cancelada'],REG:['Novo','Em análise','Vistoria necessária','Validado – usar no S2ID','Encaminhado a outro órgão','Resolvido','Duplicado','Não procede']};
+const CAMPOS=['situacao','prioridade','nome','telefone','endereco','bairro','referencia','problemas','feridos','desalojados'];
+let ED=null;const fe=$('fe'),dlg=$('dlg');
+const mem={ler(){try{return localStorage.getItem('dc_quem')||''}catch(e){return''}},gravar(v){try{localStorage.setItem('dc_quem',v)}catch(e){}}};
+const ult=p=>{const m=String(p.obs||'').trim().split('\n').pop().match(/Falta:\s*(.+)$/i);return m?m[1].trim():''};
+const erroEd=m=>{$('feE').hidden=!m;$('feE').textContent=m||'';if(m)$('feE').scrollIntoView({block:'nearest'})};
+function abreEd(prot){const p=D.pedidos.find(x=>x.protocolo===prot);if(!p)return;const E=fe.elements;fe.reset();erroEd('');fe.querySelector('details').open=false;
+ $('feS').textContent=p.protocolo+' · '+p.nome+' · '+p.endereco+' – '+p.bairro;
+ const op=(n,l,v)=>{E[n].innerHTML=(l.includes(v)?l:[v].concat(l)).map(x=>'<option value="'+esc(x)+'">'+esc(x||'Não informado').replace(' (ver M19)','')+'</option>').join('');E[n].value=v};
+ op('situacao',SIT[p.tipo]||SIT.SOL,p.situacao);op('prioridade',['ALTA','Média','Normal'],p.prioridade);op('feridos',['Não','Sim'],p.feridos);op('desalojados',['Não','Sim'],p.desalojados);
+ ['nome','telefone','endereco','bairro','referencia','problemas'].forEach(k=>{E[k].value=p[k]});$('lbPri').hidden=$('lbPes').hidden=p.tipo==='REG';
+ const falta=ult(p);E.falta.value=falta;E.quem.value=mem.ler();ED={p:p,falta:falta,envio:Date.now()+'-'+Math.random().toString(36).slice(2),salvando:false,ini:{}};CAMPOS.forEach(k=>{ED.ini[k]=E[k].value});dlg.showModal();E.complemento.focus()}
+const mudouEd=()=>{const E=fe.elements;return ED&&(E.complemento.value.trim()||E.falta.value.trim()!==ED.falta||CAMPOS.some(k=>E[k].value!==ED.ini[k]))};
+function fechaEd(){if(!ED||ED.salvando)return;if(mudouEd()&&!ED.sair){ED.sair=true;erroEd('Há alterações não salvas. Toque em Cancelar de novo para sair sem salvar.');return}ED=null;dlg.close()}
+$('feX').onclick=fechaEd;dlg.oncancel=e=>{e.preventDefault();fechaEd()};fe.oninput=()=>{if(ED&&ED.sair){ED.sair=false;erroEd('')}};
+fe.onsubmit=async ev=>{ev.preventDefault();if(!ED||ED.salvando)return;const E=fe.elements,quem=E.quem.value.trim(),novo={},antes={};erroEd('');
+ if(!mudouEd())return erroEd('Escreva o complemento ou mude algum campo antes de salvar.');
+ CAMPOS.forEach(k=>{if(E[k].value.trim()!==ED.ini[k].trim()){novo[k]=E[k].value.trim();antes[k]=ED.p[k]}});
+ if('telefone' in novo&&novo.telefone.replace(/\D/g,'').length<10){fe.querySelector('details').open=true;return erroEd('Informe o telefone com DDD.')}
+ if(['nome','endereco','bairro','problemas'].some(k=>k in novo&&!novo[k])){fe.querySelector('details').open=true;return erroEd('Nome, endereço, bairro e o que aconteceu não podem ficar vazios.')}
+ if(quem.length<3){E.quem.focus();return erroEd('Informe seu nome.')}
+ let compl=E.complemento.value.trim();const falta=E.falta.value.trim();if(ED.falta&&!falta)compl=(compl?compl.replace(/[.\s]+$/,'')+'. ':'')+'Pendência resolvida ('+ED.falta+')';
+ const este=ED,prot=ED.p.protocolo;este.salvando=true;$('feOk').disabled=$('feX').disabled=true;$('feOk').textContent='Salvando…';
+ try{await api({acao:'ligEditar',protocolo:prot,novo:novo,antes:antes,complemento:compl,falta:falta,quem:quem,envio:este.envio});mem.gravar(quem);ED=null;dlg.close();$('hora').textContent=prot+' salvo. Atualizando…';ocupado=false;await carrega();$('hora').textContent=prot+' salvo. '+$('hora').textContent}
+ catch(e){este.salvando=false;erroEd(e.message==='Failed to fetch'||e.message==='Load failed'?'Sem conexão. O texto continua aqui: tente salvar de novo.':e.message)}
+ finally{$('feOk').disabled=$('feX').disabled=false;$('feOk').textContent='Salvar'}};
 $('cont').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=filtro===b.dataset.f?'':b.dataset.f;pinta()}};
 const troca=a=>{aba=a;filtro='';$('abP').setAttribute('aria-selected',a==='P');$('abV').setAttribute('aria-selected',a==='V');$('abI').setAttribute('aria-selected',a==='I');if(a==='I'&&$('per').value==='0')$('per').value='6';pinta()};
 $('abP').onclick=()=>troca('P');$('abV').onclick=()=>troca('V');$('abI').onclick=()=>troca('I');$('per').onchange=$('q').oninput=pinta;$('at').onclick=carrega;$('ant').onclick=()=>{$('per').value='9999';filtro='agu';pinta()};

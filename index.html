@@ -39,6 +39,11 @@ h3{font-size:15px;color:#1f2f6b;margin:12px 0 2px}
 .op input{width:22px;height:22px;margin:1px 0 0;flex:none}
 .sn{display:flex;gap:18px;flex-wrap:wrap}.sn label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500}.sn input{width:22px;height:22px;margin:0}
 .grid2{display:grid;grid-template-columns:3fr 1fr;gap:10px}
+.ch{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.ch button{width:auto;min-width:52px;min-height:48px;margin:0;padding:8px 14px;background:#fff;color:#1f2f6b;border:2px solid #aab9c8;border-radius:10px;font-weight:600}
+.ch button[aria-pressed=true]{background:#1f2f6b;color:#fff;border-color:#1f2f6b}
+.pes{border-top:1px solid #d5dde6;padding:10px 0 4px}.pes b{display:block}.pes.feito b::after{content:" ✓";color:#14652f}
+.pes .ch{display:grid;grid-template-columns:repeat(3,1fr)}.pes .ch button{min-width:0;padding:8px 4px;font-size:15px}
 .nota{font-size:13px;color:#4a5b70;margin:6px 0 0}
 .oculto{display:none!important}
 #lista{list-style:none;padding:0;margin:8px 0}
@@ -93,6 +98,16 @@ footer{text-align:center;font-size:12px;color:#4a5b70;padding:18px}
 <p class="nota" id="gpsSt">Use só se estiver no endereço do problema.</p>
 </fieldset>
 
+<fieldset id="mor"><legend>Quem mora na casa</legend>
+<p class="nota soR">Preencha se o dano foi em uma moradia. Se foi na rua, em ponte ou bueiro, deixe em branco.</p>
+<p style="margin:8px 0 0;font-weight:600">Quantas pessoas moram na casa? <small style="font-weight:400;color:#4a5b70">(conte também você)</small></p>
+<div id="qtd" role="group" aria-label="Quantas pessoas moram na casa"></div>
+<div id="mais" class="oculto"><p class="nota">Toque na quantidade:</p></div>
+<p id="tIdades" class="oculto" style="margin:12px 0 4px;font-weight:600">Toque na idade de cada pessoa:</p>
+<div id="pessoas"></div>
+<p class="nota">Estas informações servem para informar ao Governo do Estado o número e a faixa etária das pessoas atingidas e para o laudo social, quando for preciso. A Defesa Civil pode conferir os dados na visita.</p>
+</fieldset>
+
 <fieldset class="soA"><legend>O que aconteceu? <small>(marque tudo que se aplica)</small></legend>
 <div id="probs"></div>
 <label id="boxOutroA" class="oculto">Qual?<input name="outroA" maxlength="150"></label>
@@ -132,7 +147,7 @@ footer{text-align:center;font-size:12px;color:#4a5b70;padding:18px}
 <p class="nota">Até 15 arquivos. Vídeos de até 200 MB. <span id="dicaFoto"></span></p>
 </fieldset>
 
-<label class="op"><input type="checkbox" name="aceite"><span>Declaro que as informações são verdadeiras e autorizo a Defesa Civil de Santa Cruz do Sul a usar meus dados somente para este atendimento e para os registros oficiais do evento (LGPD).</span></label>
+<label class="op"><input type="checkbox" name="aceite"><span>Declaro que as informações são verdadeiras e autorizo a Defesa Civil de Santa Cruz do Sul a usar os dados informados, inclusive a quantidade e a idade dos moradores da casa, somente para este atendimento, para informações ao Governo do Estado, para laudo social feito pela Prefeitura e para os registros oficiais do evento (LGPD).</span></label>
 <button type="submit" id="enviar">Enviar</button>
 <p id="erro" role="alert"></p>
 </form>
@@ -165,6 +180,23 @@ const ck=(box,nome,v)=>{const l=document.createElement('label');l.className='op'
 const probs=document.getElementById('probs');PROBLEMAS.forEach(p=>ck(probs,'problemas',p));
 probs.addEventListener('change',()=>document.getElementById('boxOutroA').classList.toggle('oculto',!probs.querySelector('input[value="Outro"]').checked));
 const danos=document.getElementById('danos');Object.keys(DANOS).forEach(k=>{const h=document.createElement('h3');h.textContent=k;danos.append(h);DANOS[k].forEach(d=>ck(danos,'danos',d))});
+/* ---- moradores: só tocar nos botões ---- */
+const FAIXAS=['0 a 6 anos','7 a 11 anos','12 a 17 anos','18 a 59 anos','60 a 79 anos','80 anos ou mais'];
+function botoes(box,itens,ao){box.className='ch';box.textContent='';itens.forEach(([t,v])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));ao(v)};box.append(b)})}
+const mor={n:null,id:[]};
+function montaMor(zero,mudou){const q=document.getElementById('qtd'),mais=document.getElementById('mais'),cx=document.getElementById('pessoas');
+ const nums=[1,2,3,4,5,6].map(x=>[String(x),x]);if(zero)nums.push(['Ninguém mora no local',0]);nums.push(['Mais de 6','+']);
+ const põe=n=>{mor.n=n;mor.id.length=Math.min(mor.id.length,n||0);cx.textContent='';
+  for(let i=0;i<(n||0);i++){const d=document.createElement('div');d.className='pes';const t=document.createElement('b');t.textContent=i?'Pessoa '+(i+1):'Pessoa 1 (você)';const c=document.createElement('div');
+   botoes(c,FAIXAS.map((x,k)=>[x,k]),k=>{mor.id[i]=k;d.classList.add('feito')});c.setAttribute('role','group');c.setAttribute('aria-label','Idade da '+t.textContent);
+   if(mor.id[i]!=null){c.children[mor.id[i]].setAttribute('aria-pressed','true');d.classList.add('feito')}d.append(t,c);cx.append(d)}
+  document.getElementById('tIdades').classList.toggle('oculto',!n);if(mudou)mudou(n)};
+ const outros=document.createElement('div');mais.append(outros);botoes(outros,[7,8,9,10,11,12,13,14,15].map(x=>[String(x),x]),põe);
+ botoes(q,nums,v=>{mais.classList.toggle('oculto',v!=='+');outros.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));põe(v==='+'?null:v)})}
+const faltaMor=()=>mor.n==null?'quantas pessoas moram na casa':Array.from({length:mor.n},(_,i)=>mor.id[i]).some(x=>x==null)?'a idade de cada pessoa':'';
+const contaMor=()=>FAIXAS.map((x,k)=>mor.id.filter(y=>y===k).length);
+montaMor(true);
 const selEv=f.elements.evento;EVENTOS.forEach(e=>selEv.append(new Option(e,e)));
 const dEv=f.elements.dataEvento;dEv.max=new Date().toISOString().slice(0,10);
 selEv.onchange=()=>{const m=selEv.value.match(/(\d{2})\/(\d{2})\/(\d{4})/);if(!dEv.value||dEv.dataset.auto){dEv.value=m?m[3]+'-'+m[2]+'-'+m[1]:'';dEv.dataset.auto=m?'1':''}};dEv.oninput=()=>{dEv.dataset.auto=''};
@@ -219,11 +251,12 @@ f.onsubmit=async ev=>{ev.preventDefault();erro.textContent='';const E=f.elements
  if(!val('endereco'))falta.push('rua');if(!val('bairro'))falta.push('bairro');
  if(modo==='A'&&!marc('problemas').length)falta.push('o que aconteceu');if(modo==='R'&&!marc('danos').length&&!val('outroR'))falta.push('quais danos');
  if(modo==='A'){if(!rad('feridos'))falta.push('se alguém ficou ferido');if(!rad('desalojados'))falta.push('se a família precisou sair de casa')}else if(!rad('risco'))falta.push('se ainda há risco');
+ if((modo==='A'||mor.n!=null)&&faltaMor())falta.push(faltaMor());
  if(!E.aceite.checked)falta.push('confirmação da declaração');
  if(falta.length){erro.textContent='Falta preencher: '+falta.join(', ')+'.';return}
  if(!arqs.length&&!confirm('Você não anexou fotos nem vídeos. Eles ajudam muito a equipe. Enviar mesmo assim?'))return;
  const bt=document.getElementById('enviar');bt.disabled=true;bt.textContent='Enviando…';
- const base={nome:val('nome'),telefone:val('telefone'),cpf:val('cpf'),endereco:val('endereco'),numero:val('numero'),bairro:val('bairro'),referencia:val('referencia'),relato:val('relato'),lat:gps?gps.lat:'',lon:gps?gps.lon:'',aceite:true};
+ const base={nome:val('nome'),telefone:val('telefone'),cpf:val('cpf'),endereco:val('endereco'),numero:val('numero'),bairro:val('bairro'),referencia:val('referencia'),relato:val('relato'),lat:gps?gps.lat:'',lon:gps?gps.lon:'',aceite:true,moradores:mor.n==null?'':mor.n,idades:mor.n>0?contaMor():[]};
  const corpo=modo==='A'?Object.assign({acao:'enviar',problemas:marc('problemas'),outro:val('outroA'),feridos:rad('feridos'),desalojados:rad('desalojados')},base)
   :Object.assign({acao:'registrar',evento:val('evento'),dataEvento:val('dataEvento').split('-').reverse().join('/'),danos:marc('danos'),outro:val('outroR'),reparo:rad('reparo'),risco:rad('risco'),familias:val('familias'),prejuizo:val('prejuizo')},base);
  let r;try{r=await chamar(corpo)}
@@ -237,6 +270,7 @@ f.onsubmit=async ev=>{ev.preventDefault();erro.textContent='';const E=f.elements
  const linhas=[modo==='A'?'*PEDIDO DE ATENDIMENTO*':'*REGISTRO DE DANO ANTIGO*','Protocolo: *'+r.protocolo+'*','Nome: '+corpo.nome,'Local: '+corpo.endereco+', '+(corpo.numero||'s/n')+' – '+corpo.bairro];
  if(modo==='R')linhas.push('Evento: '+corpo.evento);
  linhas.push((modo==='A'?'O que aconteceu: ':'Danos: ')+(itens.join('; ')||'Outro'));
+ if(corpo.moradores!=='')linhas.push('Pessoas na casa: '+corpo.moradores);
  if(modo==='A'&&corpo.feridos==='sim')linhas.push('⚠️ Há pessoa ferida');
  if(modo==='A'&&corpo.desalojados==='sim')linhas.push('⚠️ A família precisou sair de casa');
  document.getElementById('zap').href='https://wa.me/5551920013351?text='+encodeURIComponent(linhas.join('\n'));
